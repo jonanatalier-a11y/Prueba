@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Último Refugio — Supervivencia</title>
+<style>
+:root{--bg:#101713;--panel:#19251e;--line:#34483a;--lime:#a5e36a;--muted:#a7b6a9;--red:#ef6868;--gold:#f0c76b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#24352a,#0c120f 65%);color:#edf4ec;font:15px system-ui,Segoe UI,sans-serif;min-height:100vh}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);background:#101a14eF;position:sticky;top:0;z-index:3}
+h1{font-size:19px;margin:0;letter-spacing:1px}h1 span{color:var(--lime)}.sub{font-size:11px;color:var(--muted)}
+button{border:1px solid #49644d;background:#26392b;color:#f4fff2;border-radius:10px;padding:9px 12px;font-weight:700;cursor:pointer}button:active{transform:scale(.97)}button:disabled{opacity:.4;cursor:not-allowed}
+main{max-width:1100px;margin:auto;padding:12px;display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:12px}
+.gamebox,.panel{background:#152019;border:1px solid var(--line);border-radius:15px;overflow:hidden;box-shadow:0 10px 30px #0005}
+.topstats{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:9px;background:#0f1812;border-bottom:1px solid var(--line)}
+.stat{text-align:center;font-size:11px;color:var(--muted)}.stat b{display:block;color:#fff;font-size:16px;margin-top:2px}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/10;background:#26372a;touch-action:none}
+.gamefoot{padding:9px 12px;color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.panel{padding:13px}.panel h2{font-size:15px;margin:0 0 10px;color:var(--lime)}.panel section{padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--line)}.panel section:last-child{border:0;margin:0}
+.rowline{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:7px 0;font-size:13px}.rowline small{color:var(--muted)}.shopitem{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px dashed #34483a}.shopitem:last-child{border:0}.shopitem strong{font-size:13px}.shopitem small{display:block;color:var(--muted);font-size:11px}
+.progress{height:7px;background:#0a100c;border-radius:8px;overflow:hidden;margin-top:5px}.progress i{display:block;height:100%;background:var(--lime);width:100%}
+#message{color:var(--gold);font-size:12px;min-height:17px;margin-top:8px}
+.mobile{display:none;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,45px);gap:5px;justify-content:center;padding:9px}
+.mobile button{padding:0;font-size:17px;touch-action:none}.mobile .fire{grid-column:3;grid-row:1/3;background:#5a2927;border-color:#a84c43}
+.actions{display:flex;gap:6px;flex-wrap:wrap}.actions button{flex:1}
+.overlay{position:absolute;inset:0;background:#08100dd9;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:2}.overlayinner{max-width:420px}.overlay h2{color:var(--lime);font-size:26px}.overlay p{color:#c1cec2;line-height:1.5}.stage{position:relative}
+@media(max-width:760px){main{grid-template-columns:1fr;padding:8px}.panel{display:grid;grid-template-columns:1fr 1fr;gap:12px}.panel section{margin:0}.topstats{grid-template-columns:repeat(5,1fr)}.mobile{display:grid}.gamefoot{font-size:11px}}
+@media(max-width:440px){.panel{grid-template-columns:1fr}.topstats .stat{font-size:9px}.topstats .stat b{font-size:14px}header{padding:10px}}
+</style>
+</head>
+<body>
+<header><div><h1>ÚLTIMO <span>REFUGIO</span></h1><div class="sub">SUPERVIVENCIA • DÍA TRAS DÍA</div></div><button id="saveBtn">Guardar</button></header>
+<main>
+<div class="gamebox">
+ <div class="topstats">
+  <div class="stat">DÍA<b id="day">1</b></div><div class="stat">VIDA<b id="hp">100</b></div><div class="stat">MUNICIÓN<b id="ammo">30</b></div><div class="stat">CHATARRA<b id="scrap">0</b></div><div class="stat">ZOMBIS<b id="kills">0</b></div>
+ </div>
+ <div class="stage">
+  <canvas id="game" width="800" height="500" aria-label="Zona de juego"></canvas>
+  <div class="overlay" id="startOverlay"><div class="overlayinner"><h2>ÚLTIMO REFUGIO</h2><p>La ciudad cayó. Reúne recursos, mejora tu equipo y sobrevive a las noches. Cada cinco días aparece un mutante.</p><button id="startBtn">COMENZAR</button></div></div>
+ </div>
+ <div class="gamefoot"><span id="phase">Día tranquilo</span><span>WASD / flechas · Espacio para disparar</span></div>
+ <div class="mobile">
+  <button data-key="ArrowUp">▲</button><button data-key="Space" class="fire">●<br>FUEGO</button><button data-key="ArrowLeft">◀</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button>
+ </div>
+</div>
+<aside class="panel">
+ <section><h2>ESTADO DEL REFUGIO</h2>
+  <div class="rowline"><span>Integridad</span><b id="basehp">100%</b></div><div class="progress"><i id="basebar"></i></div>
+  <div class="rowline"><span>Defensa</span><b id="defense">0</b></div>
+  <div class="rowline"><span>Tiempo</span><b id="clock">DÍA</b></div>
+  <div id="message">Busca recursos y mantente en movimiento.</div>
+ </section>
+ <section><h2>MEJORAS</h2>
+  <div class="shopitem"><div><strong>Daño +</strong><small>Aumenta el daño del disparo</small></div><button data-up="damage">25</button></div>
+  <div class="shopitem"><div><strong>Cadencia +</strong><small>Dispara más rápido</small></div><button data-up="rate">30</button></div>
+  <div class="shopitem"><div><strong>Botiquín</strong><small>Recupera 35 de vida</small></div><button data-up="heal">20</button></div>
+  <div class="shopitem"><div><strong>Munición</strong><small>Recarga 20 balas</small></div><button data-up="ammo">15</button></div>
+  <div class="shopitem"><div><strong>Reforzar refugio</strong><small>Repara y aumenta la defensa</small></div><button data-up="base">35</button></div>
+ </section>
+ <section><h2>OBJETIVO</h2><div class="rowline"><span>Sobrevive al día</span><b id="goal">1 / 1</b></div><div class="rowline"><small>Recoge las cajas verdes para obtener chatarra. Los zombis se acercan al refugio.</small></div><div class="actions"><button id="pauseBtn">Pausar</button><button id="restartBtn">Reiniciar</button></div></section>
+</aside>
+</main>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+const keys={}, W=canvas.width,H=canvas.height;
+let state, last=0, raf=0, running=false, paused=false, gameover=false, spawnTimer=0, dayTimer=0, night=false, bullets=[], zombies=[], loot=[], particles=[];
+function fresh(){return {day:1,hp:100,maxHp:100,ammo:30,scrap:0,kills:0,damage:25,rate:380,lastShot:0,base:100,defense:0,player:{x:W/2,y:H/2,r:13,speed:190,faceX:1,faceY:0},time:0}}
+function reset(){state=fresh();bullets=[];zombies=[];loot=[];particles=[];spawnTimer=0;dayTimer=0;night=false;paused=false;gameover=false;running=true;$('startOverlay').style.display='none';$('pauseBtn').textContent='Pausar';message('Busca cajas verdes para conseguir chatarra.');updateUI();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop)}
+function message(t){$('message').textContent=t}
+function updateUI(){
+ $('day').textContent=state.day;$('hp').textContent=Math.ceil(state.hp);$('ammo').textContent=state.ammo;$('scrap').textContent=state.scrap;$('kills').textContent=state.kills;
+ $('basehp').textContent=Math.ceil(state.base)+'%';$('basebar').style.width=Math.max(0,state.base)+'%';$('defense').textContent=state.defense;$('clock').textContent=night?'NOCHE':'DÍA';$('phase').textContent=night?'NOCHE • Oleada activa':'DÍA • Explora y prepárate';$('goal').textContent=state.day+' / '+state.day;
+ document.querySelectorAll('[data-up]').forEach(b=>{let cost=costs[b.dataset.up];b.textContent=cost;b.disabled=state.scrap<cost||gameover});
+}
+const costs={damage:25,rate:30,heal:20,ammo:15,base:35};
+function buy(type){if(!running||gameover)return;let cost=costs[type];if(state.scrap<cost)return;state.scrap-=cost;
+ if(type==='damage'){state.damage+=10;message('Daño mejorado.')}
+ if(type==='rate'){state.rate=Math.max(120,state.rate-55);message('Cadencia mejorada.')}
+ if(type==='heal'){state.hp=Math.min(state.maxHp,state.hp+35);message('Botiquín utilizado.')}
+ if(type==='ammo'){state.ammo+=20;message('Munición añadida.')}
+ if(type==='base'){state.base=Math.min(100,state.base+35);state.defense++;message('Refugio reforzado.')}
+ updateUI()}
+document.querySelectorAll('[data-up]').forEach(b=>b.addEventListener('click',()=>buy(b.dataset.up)));
+function spawnZombie(){let side=Math.floor(Math.random()*4),x=side===0?Math.random()*W:side===1?W:side===2?Math.random()*W:0,y=side===0?0:side===1?Math.random()*H:side===2?H:Math.random()*H;
+ let boss=state.day%5===0&&night&&Math.random()<.12;
+ zombies.push({x,y,r:boss?22:12,hp:boss?150+state.day*8:35+state.day*3,speed:boss?35:48+Math.min(35,state.day*2),boss,hit:0})}
+function shoot(){if(!running||paused||gameover||!night||state.ammo<=0)return;let now=performance.now();if(now-state.lastShot<state.rate)return;state.lastShot=now;state.ammo--;
+ let p=state.player, target=null,dist=1e9;for(let z of zombies){let d=Math.hypot(z.x-p.x,z.y-p.y);if(d<dist){dist=d;target=z}}
+ let dx=target?target.x-p.x:p.faceX,dy=target?target.y-p.y:p.faceY;let len=Math.hypot(dx,dy)||1;dx/=len;dy/=len;
+ bullets.push({x:p.x+dx*15,y:p.y+dy*15,vx:dx*470,vy:dy*470,life:1.1,damage:state.damage});updateUI()}
+function loop(now){if(!running)return;let dt=Math.min(.04,(now-last)/1000);last=now;if(!paused&&!gameover)update(dt,now);draw();raf=requestAnimationFrame(loop)}
+function update(dt,now){
+ state.time+=dt;dayTimer+=dt;let phaseLen=24;
+ if(dayTimer>=phaseLen){dayTimer=0;if(!night){night=true;spawnTimer=0;message('¡Llegó la noche! Defiende el refugio.')}else{night=false;state.day++;state.scrap+=10+Math.floor(state.day/2);state.hp=Math.min(state.maxHp,state.hp+8);message('Amaneció. Recibiste recursos por sobrevivir.');}updateUI()}
+ let p=state.player,dx=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0),dy=(keys.ArrowDown||keys.KeyS?1:0)-(keys.ArrowUp||keys.KeyW?1:0),len=Math.hypot(dx,dy);
+ if(len){dx/=len;dy/=len;p.x=Math.max(p.r,Math.min(W-p.r,p.x+dx*p.speed*dt));p.y=Math.max(p.r,Math.min(H-p.r,p.y+dy*p.speed*dt));p.faceX=dx;p.faceY=dy}
+ if(keys.Space||keys.Enter)shoot();
+ if(night){spawnTimer-=dt;if(spawnTimer<=0){spawnZombie();spawnTimer=Math.max(.45,1.6-state.day*.04)}}
+ bullets=bullets.filter(b=>{b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;for(let z of zombies){if(Math.hypot(z.x-b.x,z.y-b.y)<z.r+4){z.hp-=b.damage;z.hit=.12;b.life=0;if(z.hp<=0){state.kills++;if(Math.random()<.75)loot.push({x:z.x,y:z.y,r:6});if(z.boss){state.scrap+=35;message('Mutante derrotado: +35 chatarra.')}updateUI()}break}}return b.life>0&&b.x>-5&&b.x<W+5&&b.y>-5&&b.y<H+5});
+ for(let z of zombies){let ax=p.x-z.x,ay=p.y-z.y,d=Math.hypot(ax,ay)||1;z.x+=ax/d*z.speed*dt;z.y+=ay/d*z.speed*dt;z.hit=Math.max(0,z.hit-dt);
+  if(d<z.r+p.r){let hitDmg=(z.boss?18:8)*dt;state.hp-=hitDmg;if(state.hp<=0){state.hp=0;endGame('Te alcanzaron los zombis.');}}
+  if(z.x>W/2-45&&z.x<W/2+45&&z.y>H/2-45&&z.y<H/2+45){state.base-=Math.max(0,(z.boss?12:5)-state.defense*1.2)*dt;if(state.base<=0){state.base=0;endGame('El refugio fue destruido.')}}}
+ zombies=zombies.filter(z=>z.hp>0);
+ loot=loot.filter(l=>{if(Math.hypot(l.x-p.x,l.y-p.y)<p.r+12){state.scrap+=5;message('+5 de chatarra.');updateUI();return false}return true});
+ if(Math.floor(state.time)%2===0){}updateUI();
+}
+function endGame(reason){gameover=true;running=false;$('startOverlay').style.display='flex';$('startOverlay').innerHTML=`<div class="overlayinner"><h2>FIN DE LA PARTIDA</h2><p>${reason}<br>Día alcanzado: ${state.day}<br>Zombis eliminados: ${state.kills}</p><button id="againBtn">VOLVER A INTENTAR</button></div>`;document.getElementById('againBtn').onclick=reset}
+function draw(){
+ ctx.clearRect(0,0,W,H);ctx.fillStyle='#293b2c';ctx.fillRect(0,0,W,H);
+ // cracked ground grid
+ ctx.strokeStyle='#344a36';ctx.lineWidth=1;for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+ // center refuge
+ ctx.fillStyle='#4c5a45';ctx.fillRect(W/2-48,H/2-48,96,96);ctx.strokeStyle='#b8c89b';ctx.lineWidth=3;ctx.strokeRect(W/2-48,H/2-48,96,96);ctx.fillStyle='#d9e5bd';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText('REFUGIO',W/2,H/2+4);
+ for(let l of loot){ctx.fillStyle='#8be36b';ctx.fillRect(l.x-6,l.y-6,12,12);ctx.strokeStyle='#d9ffc3';ctx.strokeRect(l.x-6,l.y-6,12,12)}
+ for(let b of bullets){ctx.fillStyle='#ffe08a';ctx.beginPath();ctx.arc(b.x,b.y,4,0,Math.PI*2);ctx.fill()}
+ for(let z of zombies){ctx.fillStyle=z.boss?'#a34f9e':z.hit?'#e7b7a0':'#7fa36b';ctx.beginPath();ctx.arc(z.x,z.y,z.r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#182019';ctx.beginPath();ctx.arc(z.x-4,z.y-2,2,0,Math.PI*2);ctx.arc(z.x+4,z.y-2,2,0,Math.PI*2);ctx.fill();if(z.boss){ctx.fillStyle='#fff';ctx.font='10px sans-serif';ctx.textAlign='center';ctx.fillText('MUTANTE',z.x,z.y-z.r-7)}}
+ let p=state.player;ctx.fillStyle='#e5d49b';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#253529';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+p.faceX*18,p.y+p.faceY*18);ctx.stroke();
+ if(night){ctx.fillStyle='#07100a88';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.font='bold 15px sans-serif';ctx.textAlign='left';ctx.fillText('NOCHE: SOBREVIVE',14,24)}
+ if(paused){ctx.fillStyle='#07100acc';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.font='bold 28px sans-serif';ctx.textAlign='center';ctx.fillText('PAUSADO',W/2,H/2)}
+}
+$('startBtn').onclick=reset;
+$('pauseBtn').onclick=()=>{if(!running||gameover)return;paused=!paused;$('pauseBtn').textContent=paused?'Continuar':'Pausar'};
+$('restartBtn').onclick=()=>{if(confirm('¿Reiniciar la partida? Se perderá el progreso no guardado.'))reset()};
+$('saveBtn').onclick=()=>{try{localStorage.setItem('ultimoRefugioSave',JSON.stringify({state,night,dayTimer,zombies,loot}));message('Partida guardada en este dispositivo.')}catch(e){message('No se pudo guardar en este navegador.')}};
+function load(){try{let s=JSON.parse(localStorage.getItem('ultimoRefugioSave'));if(s&&s.state){state=s.state;night=s.night;dayTimer=s.dayTimer||0;zombies=s.zombies||[];loot=s.loot||[];bullets=[];running=true;paused=false;gameover=false;$('startOverlay').style.display='none';updateUI();last=performance.now();raf=requestAnimationFrame(loop);message('Partida cargada.')}}catch(e){message('No se pudo cargar la partida.')}}
+window.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.code==='Space')shoot()});
+window.addEventListener('keyup',e=>keys[e.code]=false);
+document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;const down=e=>{e.preventDefault();keys[k]=true;if(k==='Space')shoot()},up=e=>{e.preventDefault();keys[k]=false};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up)});
+canvas.addEventListener('pointerdown',e=>{let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;let dx=x-state.player.x,dy=y-state.player.y,l=Math.hypot(dx,dy)||1;state.player.faceX=dx/l;state.player.faceY=dy/l;shoot()});
+if(localStorage.getItem('ultimoRefugioSave')){$('startOverlay').querySelector('p').textContent='La ciudad cayó. Sobrevive a las noches, mejora tu equipo y protege el refugio.';let b=document.createElement('button');b.textContent='CARGAR PARTIDA';b.style.marginLeft='8px';b.onclick=load;$('startOverlay').querySelector('.overlayinner').appendChild(b)}
+})();
+</script>
+</body>
+</html>
